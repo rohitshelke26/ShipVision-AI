@@ -1,0 +1,44 @@
+services:
+  - type: web
+    name: shipvision-api
+    runtime: python
+    region: singapore
+    plan: 1c-2g
+    buildCommand: pip install --upgrade pip && pip install -r backend/requirements.txt
+    startCommand: uvicorn backend.main:app --host 0.0.0.0 --port $PORT --workers 1
+    healthCheckPath: /api/health
+    disk:
+      name: shipvision-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.11
+      - key: STORAGE_DIR
+        value: /var/data
+      - key: CORS_ORIGINS
+        value: https://shipvision-frontend.onrender.com
+
+  - type: web
+    name: shipvision-frontend
+    runtime: static
+    region: singapore
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: VITE_API_URL
+        fromService:
+          type: web
+          name: shipvision-api
+          envVarKey: RENDER_EXTERNAL_URL
+    routes:
+      - type: rewrite
+        source: /detect
+        destination: /index.html
+      - type: rewrite
+        source: /analytics
+        destination: /index.html
+      - type: rewrite
+        source: /model
+        destination: /index.html
