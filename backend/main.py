@@ -45,6 +45,15 @@ app.add_middleware(
 )
 
 
+@app.get("/")
+def root() -> dict[str, str]:
+    return {
+        "service": "ShipVision AI API",
+        "health": "/api/health",
+        "docs": "/docs",
+    }
+
+
 def _to_response(record: dict) -> dict:
     return {
         key: record[key]

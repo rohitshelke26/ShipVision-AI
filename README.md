@@ -140,6 +140,7 @@ Restart the backend after changing the model path. The model is loaded once per 
 
 | Method | Endpoint | Purpose |
 |---|---|---|
+| `GET` | `/` | API service information and links to health and interactive documentation. |
 | `GET` | `/api/health` | API status, model loaded state, model name, class names, inference device, and load error if present. |
 | `POST` | `/api/detect` | Multipart fields: `image` and `confidence` (0.10–0.90; default 0.25). Returns detections, pixel `xyxy` boxes, inference time, and original/annotated image URLs. |
 | `GET` | `/api/history?limit=100&offset=0` | Saved detection records, newest first. |
