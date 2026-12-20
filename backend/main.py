@@ -8,6 +8,7 @@ from pathlib import Path
 from fastapi import FastAPI, File, Form, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from . import database
 from .config import STORAGE_DIR
@@ -17,6 +18,7 @@ from .schemas import DetectionRecord, HealthResponse, StatsResponse
 
 
 IMAGE_DIR = STORAGE_DIR / "images"
+FRONTEND_DIST = Path(__file__).resolve().parent.parent / "frontend" / "dist"
 model_service = ModelService()
 
 
@@ -46,7 +48,10 @@ app.add_middleware(
 
 
 @app.get("/")
-def root() -> dict[str, str]:
+def root():
+    frontend_index = FRONTEND_DIST / "index.html"
+    if frontend_index.is_file():
+        return FileResponse(frontend_index)
     return {
         "service": "ShipVision AI API",
         "health": "/api/health",
@@ -182,3 +187,30 @@ def stats() -> dict:
         _to_response(record) for record in result["recent_records"]
     ]
     return result
+
+
+if (FRONTEND_DIST / "assets").is_dir():
+    app.mount(
+        "/assets",
+        StaticFiles(directory=FRONTEND_DIST / "assets"),
+        name="frontend-assets",
+    )
+
+
+@app.get("/{frontend_path:path}", include_in_schema=False)
+def frontend_route(frontend_path: str):
+    if frontend_path == "api" or frontend_path.startswith("api/"):
+        raise HTTPException(status_code=404, detail="Not found.")
+
+    frontend_index = FRONTEND_DIST / "index.html"
+    if not frontend_index.is_file():
+        raise HTTPException(status_code=404, detail="Not found.")
+
+    requested_file = (FRONTEND_DIST / frontend_path).resolve()
+    try:
+        requested_file.relative_to(FRONTEND_DIST.resolve())
+    except ValueError:
+        raise HTTPException(status_code=404, detail="Not found.") from None
+    if requested_file.is_file():
+        return FileResponse(requested_file)
+    return FileResponse(frontend_index)

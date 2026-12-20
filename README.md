@@ -165,7 +165,7 @@ Detection response includes `detection_count`, `detections` (`class_id`, `class_
 
 The root `render.yaml` defines a Render Blueprint with two services:
 
-- **API:** FastAPI on Render's Python runtime, using the existing `models/best.pt`.
+- **API:** FastAPI on Render's Python runtime, using the existing `models/best.pt` and serving the built dashboard at the API's root URL.
 - **Frontend:** Vite static site. Its build-time `VITE_API_URL` is linked to the API's public URL.
 
 The API uses a 1 GB persistent disk mounted at `/var/data` for SQLite and uploaded images. The backend is configured on the `1c-2g` plan (1 CPU, 2 GB RAM) and runs one worker so the YOLO model is loaded once per instance. The static frontend can use Render's free static-site plan. The API plan and persistent disk are paid; check [Render's current pricing](https://render.com/pricing) before deploying. A free API instance has only 512 MB RAM and no persistent disk, so it is not configured here for reliable YOLO inference or saved records.
@@ -174,7 +174,7 @@ The API uses a 1 GB persistent disk mounted at `/var/data` for SQLite and upload
 
 1. Push this project to a GitHub repository connected to your Render account. Include `models/best.pt`; it is required by the API at startup. The dataset archive under `datasets/` is excluded from Git because it is not needed to run inference and exceeds GitHub's regular file-size limit.
 2. In Render, choose **New → Blueprint**, select the repository, and apply `render.yaml`.
-3. Wait for the API and static-site deploys to complete. Open `https://shipvision-frontend.onrender.com`; check the API at `https://shipvision-api.onrender.com/api/health`.
+3. Wait for the API and static-site deploys to complete. Open the API service URL to load the dashboard, or open the static-site URL. The API health check is at `<API URL>/api/health`.
 4. Confirm the health response has `"model_loaded": true` and the expected class names. A first request may take longer while the service starts.
 
 If you change either service name, update the frontend's API reference and the API's `CORS_ORIGINS` in `render.yaml` to match the corresponding `*.onrender.com` URLs. For a different existing weights file, set `MODEL_PATH` on the API service to its deployed absolute path; do not put model weights in `frontend/public`.
@@ -187,6 +187,7 @@ The persistent disk protects SQLite history and uploaded images across deploys/r
 |---|---|
 | API runtime | Python 3.11.11 |
 | API start command | `uvicorn backend.main:app --host 0.0.0.0 --port $PORT --workers 1` |
+| API root | Serves the built dashboard; `/api/health` and `/docs` remain available. |
 | API health check | `/api/health` |
 | Model path | `models/best.pt` by default; override with `MODEL_PATH` |
 | Persistent data | `STORAGE_DIR=/var/data` |

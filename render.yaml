@@ -4,7 +4,7 @@ services:
     runtime: python
     region: singapore
     plan: 1c-2g
-    buildCommand: pip install --upgrade pip && pip install -r backend/requirements.txt
+    buildCommand: pip install --upgrade pip && pip install -r backend/requirements.txt && cd frontend && npm ci && npm run build
     startCommand: uvicorn backend.main:app --host 0.0.0.0 --port $PORT --workers 1
     healthCheckPath: /api/health
     disk:
